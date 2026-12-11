@@ -27,7 +27,7 @@
                     <div>排名</div>
                 </div>
                 <div class="num-div">
-                    <div class="num"> {{ voteUserInfo.vote_num || 0 }}</div>
+                    <div class="num"> {{ voteUserInfo.display_vote_num || 0 }}</div>
                     <div>票数</div>
                 </div>
                 <div class="num-div">
@@ -92,11 +92,15 @@
                 </div>
                 <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.vote_op_type == 1 && (voteUserInfo.status == 2 || voteUserInfo.status == 3)" >修改信息</div>
                 <div class="vote-btn vote-click disable"  v-else-if="voteUserInfo.vote_op_type == 1" >修改信息</div>
-                <div class="vote-btn vote-click" @click.stop="voteClick" v-else-if="voteUserInfo.vote_op_type == 2">立即投票</div>
+                <div class="vote-btn vote-click" @click.stop="voteClick" v-else-if="voteUserInfo.can_vote">立即投票</div>
                 <div class="vote-btn vote-click disable" disable  v-else>已投票</div>
                 <div class="vote-btn btn-default" @click.stop="shareClick" v-if="voteUserInfo.status == 1 && voteUserInfo.name">
                     <van-icon name="share-o" />
                     <div>分享</div>
+                </div>
+                <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1 && voteUserInfo.name">
+                    <van-icon name="photo-o" />
+                    <div>邀请海报</div>
                 </div>
             </div>
             <div class="div-bottom" flex="dir:left cross:center" v-else-if="voteUserInfo.vote_op_type == 1 && (voteUserInfo.status == 2 || voteUserInfo.status == 3)">
@@ -112,6 +116,13 @@
             </div>
 
         </div>
+
+        <van-popup v-model:show="showPoster" close-on-click-overlay round style="background: transparent; width: 80%;">
+            <div class="poster-popup">
+                <img :src="posterUrl" style="width: 100%;" />
+                <div class="poster-tip">长按图片保存到相册</div>
+            </div>
+        </van-popup>
 
         <van-overlay :show="showGuide" @click="showGuide = false">
       <img class="guide-img" src="../../assets/img/guide.png">
@@ -180,6 +191,10 @@ const voteUserInfo = ref({
 const showGuide = ref(false)
 const isInitShare = ref(false)
 
+const showPoster = ref(false)
+const posterUrl = ref('')
+const posterLoading = ref(false)
+
 
 setToastDefaultOptions({ duration: 3000 });
 
@@ -195,11 +210,17 @@ function voteRegClick() {
 }
 
 function voteClick() {
-    if (voteUserInfo.value.vote_op_type == 2) {
+    if (voteUserInfo.value.can_vote) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
-            voteUserInfo.value.vote_op_type = 3
-            voteUserInfo.value.vote_num = voteUserInfo.vote_num + 1
+            voteUserInfo.value.display_vote_num = (voteUserInfo.value.display_vote_num || 0) + 1
+            if (voteUserInfo.value.vote_remain > 1) {
+                voteUserInfo.value.vote_remain = voteUserInfo.value.vote_remain - 1
+            } else {
+                voteUserInfo.value.vote_remain = 0
+                voteUserInfo.value.can_vote = false
+                voteUserInfo.value.vote_op_type = 3
+            }
             showToast('投票成功');
         } else {
             showToast(response.data.msg ? response.data.msg : '请求失败');
@@ -209,6 +230,29 @@ function voteClick() {
             showToast('投票失败');
         });
     }
+}
+
+function posterGetClick() {
+    if (posterLoading.value) {
+        return
+    }
+    if (posterUrl.value) {
+        showPoster.value = true
+        return
+    }
+    posterLoading.value = true
+    proxy.$axios.get(proxy.$config.domain + 'Vote/PosterGet?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
+        posterLoading.value = false
+        if (response.data.code === 200 && response.data.data && response.data.data.poster_url) {
+            posterUrl.value = response.data.data.poster_url
+            showPoster.value = true
+        } else {
+            showToast(response.data.msg ? response.data.msg : '海报生成失败')
+        }
+    }).catch(error => {
+        posterLoading.value = false
+        showToast('海报生成失败')
+    })
 }
 
 function voteIndexClick() {
@@ -300,6 +344,17 @@ onBeforeUnmount(() => {
 })
 </script>
 <style lang="scss" scoped>
+.poster-popup {
+    background: #fff;
+    border-radius: 0.2rem;
+    overflow: hidden;
+}
+.poster-tip {
+    padding: 0.2rem 0;
+    text-align: center;
+    color: #909399;
+    font-size: 0.24rem;
+}
 .main-content {
     padding-bottom: 1.45rem;
 

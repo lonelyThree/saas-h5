@@ -46,6 +46,24 @@
             </van-cell-group>
         </div> -->
 
+        <div v-if="isAdmin" class="admin-mock-form">
+            <van-cell-group>
+                <van-cell title="模拟案例设置" label="仅管理员可见，提交后将创建模拟案例">
+                    <template #right-icon>
+                        <span class="field-tip required">管理员模式</span>
+                    </template>
+                </van-cell>
+                <van-field v-model="mockForm.mock_nickname" label="昵称" placeholder="请输入模拟用户昵称" />
+                <van-field v-model="mockForm.mock_chain_name" label="机构名称" placeholder="请输入模拟机构名称" />
+                <van-cell title="头像">
+                    <template #right-icon>
+                        <van-uploader v-model="mockAvatarFiles" :max-size="20 * 1024 * 1024" :after-read="afterReadMockAvatar"
+                            :max-count="1" preview-size="2rem" @oversize="onImgOversize" />
+                    </template>
+                </van-cell>
+            </van-cell-group>
+        </div>
+
         <div v-for="item in regList" :key="item.id">
 
             <!-- 案例名称 -->
@@ -204,6 +222,14 @@ const { proxy } = getCurrentInstance()
 const aid = ref("")
 const aType = ref(1)
 
+const isAdmin = ref(false)
+const mockForm = ref({
+    mock_avatar: '',
+    mock_nickname: '',
+    mock_chain_name: '',
+})
+const mockAvatarFiles = ref([])
+
 
 
 const regList = ref([
@@ -245,6 +271,28 @@ const onVideoOversize = () => {
 
 const selectCover = () => {
     showToast('选择视频封面')
+}
+
+const afterReadMockAvatar = async (file) => {
+    file.status = 'uploading'
+    file.message = '上传中 0%'
+    try {
+        const url = await uploadToOSS(file.file, {
+            dir: 'vote-img',
+            dirs: ['vote-img', 'vote-video'],
+            domain: proxy.$config.domain,
+            onProgress: (p) => {
+                file.message = `上传中 ${p}%`
+            }
+        })
+        file.status = 'done'
+        file.message = '上传成功'
+        mockForm.value.mock_avatar = url
+    } catch (error) {
+        file.status = 'failed'
+        file.message = '上传失败'
+        showToast('头像上传失败')
+    }
 }
 
 
@@ -300,6 +348,16 @@ const afterReadVideo = async (file) => {
 
 // 绑定手机号确定按钮
 function submitInfo() {
+    if (isAdmin.value) {
+        if (!mockForm.value.mock_nickname) {
+            showToast('请输入模拟用户昵称')
+            return false
+        }
+        if (!mockForm.value.mock_avatar) {
+            showToast('请上传模拟用户头像')
+            return false
+        }
+    }
     // if (regVoteInfo.value.name_type == 1 && !voteInfo.value.name) {
     //     showToast('请填写案例名称')
     //     return
@@ -469,6 +527,10 @@ function submitInfo() {
         // vote_info: voteInfo.value,
         answers: submitValue,
         ctid: ctid,
+        admin: isAdmin.value ? 1 : 0,
+        mock_avatar: isAdmin.value ? mockForm.value.mock_avatar : '',
+        mock_nickname: isAdmin.value ? mockForm.value.mock_nickname : '',
+        mock_chain_name: isAdmin.value ? mockForm.value.mock_chain_name : '',
     }, { toJSON: true }).then(response => {
         // this.showLoading = false;
         if (response.data.code === 200) {
@@ -590,6 +652,11 @@ onMounted(() => {
     if (ctype && ctype == '2') {
         aType.value = 2
     }
+
+    let admin = route.query.admin
+    if (admin && admin == '1') {
+        isAdmin.value = true
+    }
     // console.log('ctype', ctype, aType.value);
 
     let ctid = route.query.ctid
@@ -610,6 +677,11 @@ onBeforeUnmount(() => {
 })
 </script>
 <style lang="scss" scoped>
+.admin-mock-form {
+    background: #fff;
+    margin-bottom: 0.3rem;
+    border-radius: 0.16rem;
+}
 .main-content {
     padding-bottom: 1.45rem;
 

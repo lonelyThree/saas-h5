@@ -79,13 +79,13 @@
                         <van-text-ellipsis rows="1" class="vote-name" :content="item.vote_name" />
                         <van-text-ellipsis rows="3" class="vote-info" :content="item.info" />
                         <div flex="dir:left main:justify cross:center">
-                            <div class="vote-num"  v-if="info.vote_type == 1">{{ item.vote_num }}票</div>
+                            <div class="vote-num"  v-if="info.vote_type == 1">{{ item.display_vote_num }}票</div>
 
-                            <div class="vote-num"  v-else-if="item.vote_num">  {{ item.vote_num }}分</div>
+                            <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
                             <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.vote_op_type == 2">立即投票</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
                     </div>
@@ -118,12 +118,12 @@
                         <van-text-ellipsis rows="1" class="vote-name" :content="item.vote_name" />
                         <van-text-ellipsis rows="3" class="vote-info" :content="item.info" />
                         <div flex="dir:left main:justify cross:center">
-                           <div class="vote-num"  v-if="info.vote_type == 1">{{ item.vote_num }}票</div>
-                            <div class="vote-num"  v-else-if="item.vote_num">  {{ item.vote_num }}分</div>
+                           <div class="vote-num"  v-if="info.vote_type == 1">{{ item.display_vote_num }}票</div>
+                            <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
                             <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.vote_op_type == 2">立即投票</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
                     </div>
@@ -252,8 +252,14 @@ function voteVoteClick(item) {
     if (item.vote_op_type == 2 || 1) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
-            item.vote_op_type = 3
-            item.vote_num = item.vote_num + 1
+            item.display_vote_num = (item.display_vote_num || 0) + 1
+            if (item.vote_remain > 1) {
+                item.vote_remain = item.vote_remain - 1
+            } else {
+                item.vote_remain = 0
+                item.can_vote = false
+                item.vote_op_type = 3
+            }
             showToast('投票成功');
         } else {
             showToast(response.data.msg ? response.data.msg : '请求失败');
