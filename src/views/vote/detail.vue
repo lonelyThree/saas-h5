@@ -98,7 +98,7 @@
                     <van-icon name="share-o" />
                     <div>分享</div>
                 </div>
-                <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1 && voteUserInfo.name">
+                <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
                     <van-icon name="photo-o" />
                     <div>邀请海报</div>
                 </div>

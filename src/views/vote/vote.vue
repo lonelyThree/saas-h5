@@ -249,7 +249,7 @@ const listNum = ref([])
 setToastDefaultOptions({ duration: 2000 });
 
 function voteVoteClick(item) {
-    if (item.vote_op_type == 2 || 1) {
+    if (item.can_vote) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
             item.display_vote_num = (item.display_vote_num || 0) + 1

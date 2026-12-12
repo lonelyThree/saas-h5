@@ -223,6 +223,7 @@ const aid = ref("")
 const aType = ref(1)
 
 const isAdmin = ref(false)
+const caseId = ref("")
 const mockForm = ref({
     mock_avatar: '',
     mock_nickname: '',
@@ -531,6 +532,7 @@ function submitInfo() {
         mock_avatar: isAdmin.value ? mockForm.value.mock_avatar : '',
         mock_nickname: isAdmin.value ? mockForm.value.mock_nickname : '',
         mock_chain_name: isAdmin.value ? mockForm.value.mock_chain_name : '',
+        case_id: caseId.value || '',
     }, { toJSON: true }).then(response => {
         // this.showLoading = false;
         if (response.data.code === 200) {
@@ -656,6 +658,11 @@ onMounted(() => {
     let admin = route.query.admin
     if (admin && admin == '1') {
         isAdmin.value = true
+    }
+
+    let cid = route.query.case_id
+    if (cid && typeof cid === 'string') {
+        caseId.value = cid
     }
     // console.log('ctype', ctype, aType.value);
 
