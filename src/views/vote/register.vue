@@ -58,7 +58,7 @@
                 <van-cell title="头像">
                     <template #right-icon>
                         <van-uploader v-model="mockAvatarFiles" :max-size="20 * 1024 * 1024" :after-read="afterReadMockAvatar"
-                            :max-count="1" preview-size="2rem" @oversize="onImgOversize" />
+                            :max-count="1" preview-size="2rem" @oversize="onImgOversize" @delete="onMockAvatarDelete" />
                     </template>
                 </van-cell>
             </van-cell-group>
@@ -272,6 +272,10 @@ const onVideoOversize = () => {
 
 const selectCover = () => {
     showToast('选择视频封面')
+}
+
+const onMockAvatarDelete = () => {
+    mockForm.value.mock_avatar = ''
 }
 
 const afterReadMockAvatar = async (file) => {
@@ -634,6 +638,11 @@ function getRegInfo() {
 
             regVoteInfo.value = response.data.data.vote_info
             regList.value = response.data.data.list
+
+            // 修改已有模拟案例时，拉取原案例数据预填表单
+            if (caseId.value && isAdmin.value) {
+                prefillCase()
+            }
         } else {
             router.replace({ path: '/404', query: { msg:response.data.msg ? response.data.msg : '请求失败'} })
         }
@@ -641,6 +650,45 @@ function getRegInfo() {
         .catch(error => {
             router.replace({ path: '/404', query: { msg:'网络连接错误，请刷新重试' } })
         });
+}
+
+function prefillCase() {
+    proxy.$axios.get(proxy.$config.domain + 'Vote/Detail?vote_id=' + aid.value + '&id=' + caseId.value).then(response => {
+        if (response.data.code !== 200) {
+            showToast(response.data.msg ? response.data.msg : '案例信息加载失败')
+            return
+        }
+        const d = response.data.data
+        const u = d.vote_user_info
+        if (u) {
+            if (u.nickname) mockForm.value.mock_nickname = u.nickname
+            if (u.avatar) {
+                mockForm.value.mock_avatar = u.avatar
+                mockAvatarFiles.value = [{ url: u.avatar, status: 'done', message: '上传成功' }]
+            }
+            if (u.chainName) mockForm.value.mock_chain_name = u.chainName
+        }
+        // 回填系统字段（案例名称/简介/图片）
+        for (const item of regList.value) {
+            if (item.id === -1 && u) item.answer = u.vote_name || ''
+            if (item.id === -2 && u) item.answer = u.info || ''
+            if (item.id === -3 && u) {
+                const imgs = (u.imgs || '').split(',').filter(x => x)
+                item.answer = imgs.map(url => ({ url: url }))
+            }
+        }
+        // 按题目 id 回填已有答案
+        if (d.list && d.list.length) {
+            for (const item of regList.value) {
+                const saved = d.list.find(x => x.id === item.id)
+                if (saved && saved.answer !== undefined && saved.answer !== null) {
+                    item.answer = saved.answer
+                }
+            }
+        }
+    }).catch(() => {
+        showToast('案例信息加载失败')
+    })
 }
 
 
@@ -663,6 +711,9 @@ onMounted(() => {
     let cid = route.query.case_id
     if (cid && typeof cid === 'string') {
         caseId.value = cid
+        // 带 case_id 进入即修改模式，必须传 type=2，后端才会复用原案例而非新建
+        aType.value = 2
+        isAdmin.value = true
     }
     // console.log('ctype', ctype, aType.value);
 

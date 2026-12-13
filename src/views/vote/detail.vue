@@ -236,10 +236,6 @@ function posterGetClick() {
     if (posterLoading.value) {
         return
     }
-    if (posterUrl.value) {
-        showPoster.value = true
-        return
-    }
     posterLoading.value = true
     proxy.$axios.get(proxy.$config.domain + 'Vote/PosterGet?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         posterLoading.value = false
