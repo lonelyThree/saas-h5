@@ -267,6 +267,9 @@ function getDetailInfo() {
             voteInfo.value = response.data.data.vote_info
             infoList.value = response.data.data.list
             voteUserInfo.value = response.data.data.vote_user_info
+            if (voteUserInfo.value.poster_url) {
+                posterUrl.value = voteUserInfo.value.poster_url
+            }
             if (voteUserInfo.value.imgs && voteUserInfo.value.imgs.length > 0) {
                 voteUserInfo.value.imgList = voteUserInfo.value.imgs.split(',') 
             }
