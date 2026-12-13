@@ -541,6 +541,10 @@ function submitInfo() {
         // this.showLoading = false;
         if (response.data.code === 200) {
             const d = response.data.data
+            // 保存后端返回的案例 id，供后续问卷步骤或再次编辑复用
+            if (d.case_id) {
+                caseId.value = d.case_id
+            }
             showToast('保存成功！')
 
             setTimeout(() => {
@@ -711,8 +715,7 @@ onMounted(() => {
     let cid = route.query.case_id
     if (cid && typeof cid === 'string') {
         caseId.value = cid
-        // 带 case_id 进入即修改模式，必须传 type=2，后端才会复用原案例而非新建
-        aType.value = 2
+        // 保持 type=1 加载完整的系统字段与原答案，仅靠 case_id 让后端复用原案例
         isAdmin.value = true
     }
     // console.log('ctype', ctype, aType.value);

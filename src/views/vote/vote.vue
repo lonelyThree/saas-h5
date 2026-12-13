@@ -260,12 +260,15 @@ function voteVoteClick(item) {
                 item.can_vote = false
                 item.vote_op_type = 3
             }
-            // 单选模式下投过任意案例后，其他案例都不可再投
+            // 单选模式下投过任意案例后，两个列表中的其他案例都不可再投
             if (info.value.vote_select_type == 1) {
-                for (const other of list.value) {
-                    if (other !== item) {
-                        other.can_vote = false
-                        other.vote_remain = 0
+                for (const arr of [list.value, listNum.value]) {
+                    for (const other of arr) {
+                        if (other !== item) {
+                            other.can_vote = false
+                            other.vote_remain = 0
+                            other.vote_op_type = 3
+                        }
                     }
                 }
             }
