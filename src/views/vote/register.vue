@@ -576,7 +576,7 @@ function submitInfo() {
 function getRegInfo() {
     proxy.$axios.get(proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
-            if (response.data.data.vote_user_id) {
+            if (response.data.data.vote_user_id && !isAdmin.value) {
                 router.replace({ name: 'VoteDetail', query: { vote_id: aid.value, id : response.data.data.vote_user_id } })
             }
             const d = response.data.data.vote_info
