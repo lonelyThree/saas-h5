@@ -37,7 +37,7 @@
                     <div>距前名</div>
                 </div>
             </div>
-            <div class="vote-quota" v-if="voteInfo.vote_type == 1 && voteUserInfo.vote_op_type != 1">
+            <div class="vote-quota" v-if="voteInfo.vote_type == 1 && voteUserInfo.vote_op_type != 1 && voteInfo.vote_total_limit > 1">
                 该案例已投 {{ voteUserInfo.vote_used || 0 }} 票 · 还可投 {{ voteUserInfo.vote_remain || 0 }} 票
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
