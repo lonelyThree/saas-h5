@@ -100,6 +100,10 @@
                     <template v-if="voteUserInfo.vote_op_type == 1">
                         <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
                         <div class="vote-btn vote-click disable" v-else>修改信息</div>
+                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
+                            <van-icon name="share-o" />
+                            <div>分享</div>
+                        </div>
                     </template>
                     <template v-else>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
