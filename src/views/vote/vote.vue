@@ -84,7 +84,8 @@
                             <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
-                            <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.has_voted">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
                             <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
@@ -122,7 +123,8 @@
                             <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
-                            <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.has_voted">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
                             <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
@@ -253,6 +255,7 @@ function voteVoteClick(item) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
             item.display_vote_num = (item.display_vote_num || 0) + 1
+            item.has_voted = true
             if (item.vote_remain > 1) {
                 item.vote_remain = item.vote_remain - 1
             } else {
@@ -261,7 +264,7 @@ function voteVoteClick(item) {
                 item.vote_op_type = 3
             }
             // 单选模式下投过任意案例后，两个列表中的其他案例都不可再投
-            if (info.value.vote_select_type == 1) {
+            if ((info.value.vote_select_type || 1) == 1) {
                 for (const arr of [list.value, listNum.value]) {
                     for (const other of arr) {
                         if (other !== item) {

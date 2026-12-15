@@ -37,7 +37,7 @@
                     <div>距前名</div>
                 </div>
             </div>
-            <div class="vote-quota" v-if="voteInfo.vote_type == 1 && voteUserInfo.vote_op_type != 1 && voteInfo.vote_total_limit > 1">
+            <div class="vote-quota" v-if="voteInfo.vote_type == 1 && voteUserInfo.vote_op_type != 1 && voteInfo.show_quota">
                 该案例已投 {{ voteUserInfo.vote_used || 0 }} 票 · 还可投 {{ voteUserInfo.vote_remain || 0 }} 票
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
@@ -106,8 +106,9 @@
                         </div>
                     </template>
                     <template v-else>
-                        <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
-                        <div class="vote-btn vote-click disable" v-else>已投票</div>
+                        <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote && voteInfo.vote_vote_status == 1">立即投票</div>
+                        <div class="vote-btn vote-click disable" v-else-if="voteUserInfo.has_voted">已投票</div>
+                        <div class="vote-btn vote-click disable" v-else>暂不可投</div>
                         <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
                             <van-icon name="share-o" />
                             <div>分享</div>
@@ -180,6 +181,8 @@ const voteInfo = ref({
     vote_type : 0,
     vote_used: 0,
     vote_remain: 0,
+    show_quota: false,
+    vote_vote_status: 0,
 })
 
 const voteUserInfo = ref({
@@ -217,6 +220,8 @@ function voteClick() {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
             voteUserInfo.value.display_vote_num = (voteUserInfo.value.display_vote_num || 0) + 1
+            voteUserInfo.value.vote_used = (voteUserInfo.value.vote_used || 0) + 1
+            voteUserInfo.value.has_voted = true
             if (voteUserInfo.value.vote_remain > 1) {
                 voteUserInfo.value.vote_remain = voteUserInfo.value.vote_remain - 1
             } else {
@@ -264,6 +269,9 @@ function voteIndexClick() {
 
 
 function getDetailInfo() {
+    posterUrl.value = ''
+    posterLoading.value = false
+    showPoster.value = false
     proxy.$axios.get(proxy.$config.domain + 'Vote/Detail?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
 
