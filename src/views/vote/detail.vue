@@ -31,17 +31,12 @@
                     <div>票数</div>
                 </div>
                 <div class="num-div">
-                    <div class="num"> {{ voteInfo.vote_used || 0 }}</div>
-                    <div>已投票数</div>
-                </div>
-                <div class="num-div">
-                    <div class="num"> {{ voteInfo.vote_remain || 0 }}</div>
-                    <div>还能投票</div>
-                </div>
-                <div class="num-div">
                     <div class="num"> {{ voteUserInfo.rank_pre || '--' }}</div>
                     <div>距前名</div>
                 </div>
+            </div>
+            <div class="vote-quota" v-if="voteInfo.vote_type == 1">
+                已投 {{ voteInfo.vote_used || 0 }} 票 · 还能投 {{ voteInfo.vote_remain || 0 }} 票
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
 
@@ -452,8 +447,7 @@ onBeforeUnmount(() => {
             margin-bottom: 0.5rem;
 
             .num-div {
-                flex: 1;
-                width: auto;
+                width: 25%;
 
                 .num {
                     font-size: 0.49rem;
@@ -463,6 +457,12 @@ onBeforeUnmount(() => {
             }
 
 
+        }
+        .vote-quota {
+            margin: -0.15rem 0 0.5rem;
+            font-size: 0.34rem;
+            color: #999;
+            text-align: center;
         }
         .vote-user-desc {
             margin-bottom: 0.5rem;
