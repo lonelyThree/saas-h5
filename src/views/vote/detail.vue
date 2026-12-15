@@ -38,7 +38,8 @@
                 </div>
             </div>
             <div class="vote-quota" v-if="voteInfo.vote_type == 1">
-                已投 {{ voteInfo.vote_used || 0 }} 票 · 还能投 {{ voteInfo.vote_remain || 0 }} 票
+                <span>已投 {{ voteInfo.vote_used || 0 }} 票 · 还能投 {{ voteInfo.vote_remain || 0 }} 票</span>
+                <span class="poster-link" v-if="voteUserInfo.status == 1" @click="posterGetClick">邀请海报</span>
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
 
@@ -111,12 +112,12 @@
                         </template>
                     </template>
                     <template v-else>
-                        <div class="vote-btn vote-secondary" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
-                            <van-icon name="photo-o" />
-                            <div>邀请海报</div>
-                        </div>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
                         <div class="vote-btn vote-click disable" v-else>已投票</div>
+                        <div class="vote-btn btn-default" @click.stop="shareClick" v-if="voteUserInfo.name">
+                            <van-icon name="share-o" />
+                            <div>分享</div>
+                        </div>
                     </template>
                 </template>
             </div>
@@ -468,10 +469,20 @@ onBeforeUnmount(() => {
 
         }
         .vote-quota {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             margin: -0.15rem 0 0.5rem;
             font-size: 0.34rem;
             color: #999;
-            text-align: center;
+
+            .poster-link {
+                color: var(--theme-color);
+                padding: 0.08rem 0.2rem;
+                border: 1px solid var(--theme-color);
+                border-radius: 0.3rem;
+                line-height: 1;
+            }
         }
         .vote-user-desc {
             margin-bottom: 0.5rem;
@@ -520,7 +531,7 @@ onBeforeUnmount(() => {
 
         .div-bottom {
             margin: 0.1rem 0.3rem;
-            gap: 0.18rem;
+            gap: 0.3rem;
 
             .vote-btn {
                 display: flex;
@@ -539,17 +550,25 @@ onBeforeUnmount(() => {
                 width: auto;
             }
 
-            .vote-btn.btn-default,
-            .vote-btn.vote-secondary {
-                width: auto;
-                background: #FFFFFF;
-                color: var(--theme-color);
-                border: 1px solid var(--theme-color);
+            .vote-btn.btn-default {
+                flex-direction: column;
+                gap: 0;
+                width: 1.33rem;
+                height: 1.33rem;
+                padding: 0;
+                border: none;
+                background: var(--theme-color);
+                color: #FFFFFF;
+                border-radius: 50%;
                 line-height: normal;
 
                 .van-icon {
-                    font-size: 0.38rem;
-                    margin-top: 0;
+                    font-size: 0.5rem;
+                    margin-top: 0.12rem;
+                }
+
+                div {
+                    font-size: 0.3rem;
                 }
             }
 
