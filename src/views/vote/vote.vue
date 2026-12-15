@@ -23,6 +23,14 @@
                     <div>累计票数</div>
                 </div>
                 <div class="num-div">
+                    <div class="num">{{ info.vote_used || 0 }}</div>
+                    <div>已投票数</div>
+                </div>
+                <div class="num-div">
+                    <div class="num">{{ info.vote_remain || 0 }}</div>
+                    <div>还能投票</div>
+                </div>
+                <div class="num-div">
                     <div class="num"> {{ info.view || '--' }}</div>
                     <div>访问量</div>
                 </div>
@@ -195,6 +203,8 @@ let info = ref({
     theme_color: '',
     user_total: 0,
     vote_total: 0,
+    vote_used: 0,
+    vote_remain: 0,
     view: 0,
     vote_user_id: '',
     vote_vote_status: 2,
@@ -253,6 +263,10 @@ function voteVoteClick(item) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
             item.display_vote_num = (item.display_vote_num || 0) + 1
+            info.value.vote_used = (info.value.vote_used || 0) + 1
+            if (info.value.vote_remain > 0) {
+                info.value.vote_remain = info.value.vote_remain - 1
+            }
             if (item.vote_remain > 1) {
                 item.vote_remain = item.vote_remain - 1
             } else {
@@ -630,7 +644,8 @@ onBeforeUnmount(() => {
             margin-bottom: 0.3rem;
 
             .num-div {
-                width: 33%;
+                flex: 1;
+                width: auto;
 
                 .num {
                     font-size: 0.49rem;
