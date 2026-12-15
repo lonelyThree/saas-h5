@@ -1,7 +1,10 @@
 <template>
     <div class="main-content vote-detail" :style="{ '--theme-color': themeColor, '--font-color': fontColor, '--theme-color-rgba': themeColor + '4d' }">
         <div class="user-div" flex="dir:left main:left  cross:center">
-                            <img class="vote-avatar" :src="voteUserInfo.avatar" />
+                            <div class="avatar-wrap">
+                                <img class="vote-avatar" :src="voteUserInfo.avatar" />
+                                <div class="vote-index-div" v-if="voteUserInfo.vote_index">{{ voteUserInfo.vote_index }}号</div>
+                            </div>
                             <div flex="dir:top main:center cross:top">
                                 <div class="user-nickname"> {{ voteUserInfo.nickname }}</div>
                                 <div class="user-chain-name">{{ voteUserInfo.chainName }}</div>
@@ -385,11 +388,32 @@ onBeforeUnmount(() => {
         background: #FFFFFF;
         padding: 0.375rem 0.75rem;
 
-            .vote-avatar {
-                width: 1.42rem;
-                height: 1.42rem;
-                border-radius: 50%;
+            .avatar-wrap {
+                position: relative;
+                flex-shrink: 0;
                 margin-right: 0.2rem;
+
+                .vote-avatar {
+                    width: 1.42rem;
+                    height: 1.42rem;
+                    border-radius: 50%;
+                    display: block;
+                }
+
+                .vote-index-div {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    font-size: 0.32rem;
+                    color: #FFFFFF;
+                    background: rgba(0, 0, 0, 0.25);
+                    min-width: 0.7rem;
+                    height: 0.48rem;
+                    padding: 0 0.16rem;
+                    text-align: center;
+                    line-height: 0.48rem;
+                    border-radius: 0.16rem 0 0.5rem 0;
+                }
             }
 
             .user-nickname {
