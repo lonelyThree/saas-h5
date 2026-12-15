@@ -23,17 +23,12 @@
                     <div>累计票数</div>
                 </div>
                 <div class="num-div">
-                    <div class="num">{{ info.vote_used || 0 }}</div>
-                    <div>已投票数</div>
-                </div>
-                <div class="num-div">
-                    <div class="num">{{ info.vote_remain || 0 }}</div>
-                    <div>还能投票</div>
-                </div>
-                <div class="num-div">
                     <div class="num"> {{ info.view || '--' }}</div>
                     <div>访问量</div>
                 </div>
+            </div>
+            <div class="vote-quota" v-if="info.vote_type == 1">
+                已投 {{ info.vote_used || 0 }} 票 · 还能投 {{ info.vote_remain || 0 }} 票
             </div>
             <van-count-down :time="time">
 
@@ -644,8 +639,7 @@ onBeforeUnmount(() => {
             margin-bottom: 0.3rem;
 
             .num-div {
-                flex: 1;
-                width: auto;
+                width: 33%;
 
                 .num {
                     font-size: 0.49rem;
@@ -655,6 +649,11 @@ onBeforeUnmount(() => {
             }
 
 
+        }
+        .vote-quota {
+            margin: -0.05rem 0 0.2rem;
+            font-size: 0.33rem;
+            color: #999;
         }
     }
 
