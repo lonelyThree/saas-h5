@@ -38,8 +38,7 @@
                 </div>
             </div>
             <div class="vote-quota" v-if="voteInfo.vote_type == 1">
-                <span>已投 {{ voteInfo.vote_used || 0 }} 票 · 还能投 {{ voteInfo.vote_remain || 0 }} 票</span>
-                <span class="poster-link" v-if="voteUserInfo.status == 1" @click="posterGetClick">邀请海报</span>
+                已投 {{ voteInfo.vote_used || 0 }} 票 · 还能投 {{ voteInfo.vote_remain || 0 }} 票
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
 
@@ -105,7 +104,7 @@
                                 <van-icon name="photo-o" />
                                 <div>邀请海报</div>
                             </div>
-                            <div class="vote-btn btn-default" @click.stop="shareClick" v-if="voteUserInfo.name">
+                            <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.name">
                                 <van-icon name="share-o" />
                                 <div>分享</div>
                             </div>
@@ -114,7 +113,7 @@
                     <template v-else>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
                         <div class="vote-btn vote-click disable" v-else>已投票</div>
-                        <div class="vote-btn btn-default" @click.stop="shareClick" v-if="voteUserInfo.name">
+                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.name">
                             <van-icon name="share-o" />
                             <div>分享</div>
                         </div>
@@ -469,20 +468,10 @@ onBeforeUnmount(() => {
 
         }
         .vote-quota {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
             margin: -0.15rem 0 0.5rem;
             font-size: 0.34rem;
             color: #999;
-
-            .poster-link {
-                color: var(--theme-color);
-                padding: 0.08rem 0.2rem;
-                border: 1px solid var(--theme-color);
-                border-radius: 0.3rem;
-                line-height: 1;
-            }
+            text-align: center;
         }
         .vote-user-desc {
             margin-bottom: 0.5rem;
