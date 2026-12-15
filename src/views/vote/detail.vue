@@ -106,6 +106,7 @@
                         </template>
                     </template>
                     <template v-else>
+                        <div class="vote-btn vote-click" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">邀请海报</div>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
                         <div class="vote-btn vote-click disable" v-else>已投票</div>
                     </template>
