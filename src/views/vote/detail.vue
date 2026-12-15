@@ -98,7 +98,7 @@
                     <template v-if="voteUserInfo.vote_op_type == 1">
                         <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
                         <template v-else-if="voteUserInfo.status == 1">
-                            <div class="vote-btn vote-secondary" @click.stop="posterGetClick">
+                            <div class="vote-btn vote-click" @click.stop="posterGetClick">
                                 <van-icon name="photo-o" />
                                 <div>邀请海报</div>
                             </div>
