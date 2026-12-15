@@ -575,7 +575,14 @@ function submitInfo() {
 
 
 function getRegInfo() {
-    proxy.$axios.get(proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value).then(response => {
+    let url = proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value
+    if (wantAdmin.value) {
+        url += '&admin=1'
+    }
+    if (caseId.value) {
+        url += '&case_id=' + caseId.value
+    }
+    proxy.$axios.get(url).then(response => {
         if (response.data.code === 200) {
             isAdmin.value = wantAdmin.value && !!response.data.data.is_admin
             if (response.data.data.vote_user_id && !isAdmin.value) {
@@ -643,7 +650,7 @@ function getRegInfo() {
 
 
             regVoteInfo.value = response.data.data.vote_info
-            regList.value = response.data.data.list
+            regList.value = response.data.data.list || []
 
             // 修改已有模拟案例时，拉取原案例数据预填表单
             if (caseId.value && isAdmin.value) {
