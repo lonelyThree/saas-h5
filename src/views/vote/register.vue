@@ -223,6 +223,7 @@ const aid = ref("")
 const aType = ref(1)
 
 const isAdmin = ref(false)
+const wantAdmin = ref(false)
 const caseId = ref("")
 const mockForm = ref({
     mock_avatar: '',
@@ -576,6 +577,7 @@ function submitInfo() {
 function getRegInfo() {
     proxy.$axios.get(proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
+            isAdmin.value = wantAdmin.value && !!response.data.data.is_admin
             if (response.data.data.vote_user_id && !isAdmin.value) {
                 router.replace({ name: 'VoteDetail', query: { vote_id: aid.value, id : response.data.data.vote_user_id } })
             }
@@ -709,14 +711,14 @@ onMounted(() => {
 
     let admin = route.query.admin
     if (admin && admin == '1') {
-        isAdmin.value = true
+        wantAdmin.value = true
     }
 
     let cid = route.query.case_id
     if (cid && typeof cid === 'string') {
         caseId.value = cid
         // 保持 type=1 加载完整的系统字段与原答案，仅靠 case_id 让后端复用原案例
-        isAdmin.value = true
+        wantAdmin.value = true
     }
     // console.log('ctype', ctype, aType.value);
 
