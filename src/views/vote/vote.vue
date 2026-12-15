@@ -27,9 +27,6 @@
                     <div>访问量</div>
                 </div>
             </div>
-            <div class="vote-quota" v-if="info.vote_type == 1">
-                已投 {{ info.vote_used || 0 }} 票 · 还能投 {{ info.vote_remain || 0 }} 票
-            </div>
             <van-count-down :time="time">
 
                 <template #default="timeData">
@@ -198,8 +195,6 @@ let info = ref({
     theme_color: '',
     user_total: 0,
     vote_total: 0,
-    vote_used: 0,
-    vote_remain: 0,
     view: 0,
     vote_user_id: '',
     vote_vote_status: 2,
@@ -258,10 +253,6 @@ function voteVoteClick(item) {
         proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
             item.display_vote_num = (item.display_vote_num || 0) + 1
-            info.value.vote_used = (info.value.vote_used || 0) + 1
-            if (info.value.vote_remain > 0) {
-                info.value.vote_remain = info.value.vote_remain - 1
-            }
             if (item.vote_remain > 1) {
                 item.vote_remain = item.vote_remain - 1
             } else {
@@ -649,11 +640,6 @@ onBeforeUnmount(() => {
             }
 
 
-        }
-        .vote-quota {
-            margin: -0.05rem 0 0.2rem;
-            font-size: 0.33rem;
-            color: #999;
         }
     }
 
