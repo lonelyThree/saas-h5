@@ -31,6 +31,14 @@
                     <div>票数</div>
                 </div>
                 <div class="num-div">
+                    <div class="num"> {{ voteInfo.vote_used || 0 }}</div>
+                    <div>已投票数</div>
+                </div>
+                <div class="num-div">
+                    <div class="num"> {{ voteInfo.vote_remain || 0 }}</div>
+                    <div>还能投票</div>
+                </div>
+                <div class="num-div">
                     <div class="num"> {{ voteUserInfo.rank_pre || '--' }}</div>
                     <div>距前名</div>
                 </div>
@@ -170,7 +178,9 @@ const regVoteInfo = ref({
 })
 
 const voteInfo = ref({
-    vote_type : 0
+    vote_type : 0,
+    vote_used: 0,
+    vote_remain: 0,
 })
 
 const voteUserInfo = ref({
@@ -442,7 +452,8 @@ onBeforeUnmount(() => {
             margin-bottom: 0.5rem;
 
             .num-div {
-                width: 25%;
+                flex: 1;
+                width: auto;
 
                 .num {
                     font-size: 0.49rem;
