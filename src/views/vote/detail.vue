@@ -104,7 +104,7 @@
                                 <van-icon name="photo-o" />
                                 <div>邀请海报</div>
                             </div>
-                            <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.name">
+                            <div class="vote-btn btn-default" @click.stop="posterGetClick">
                                 <van-icon name="share-o" />
                                 <div>分享</div>
                             </div>
@@ -113,7 +113,7 @@
                     <template v-else>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
                         <div class="vote-btn vote-click disable" v-else>已投票</div>
-                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.name">
+                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
                             <van-icon name="share-o" />
                             <div>分享</div>
                         </div>
