@@ -99,16 +99,7 @@
                 <template v-if="voteInfo.vote_type == 1">
                     <template v-if="voteUserInfo.vote_op_type == 1">
                         <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
-                        <template v-else-if="voteUserInfo.status == 1">
-                            <div class="vote-btn vote-click" @click.stop="posterGetClick">
-                                <van-icon name="photo-o" />
-                                <div>邀请海报</div>
-                            </div>
-                            <div class="vote-btn btn-default" @click.stop="posterGetClick">
-                                <van-icon name="share-o" />
-                                <div>分享</div>
-                            </div>
-                        </template>
+                        <div class="vote-btn vote-click disable" v-else>修改信息</div>
                     </template>
                     <template v-else>
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote">立即投票</div>
