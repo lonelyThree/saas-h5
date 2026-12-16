@@ -75,11 +75,10 @@
             </div>
             
             <div class="vote-video" v-else-if="item.type == 6">
-                 <video  muted loop playsinline controls style="width: 100%;">
-            <source :src="item.answer.video[0].url" type="video/mp4">
-            <!-- 降级背景图片 -->
-            <div class="fallback-bg"></div>
-        </video>
+                <video v-if="item.answer && item.answer.video && item.answer.video.length" muted loop playsinline controls style="width: 100%;">
+                    <source :src="item.answer.video[0].url" type="video/mp4">
+                </video>
+                <div v-else class="fallback-bg"></div>
             </div>
 
 
@@ -100,7 +99,7 @@
                     <template v-if="voteUserInfo.vote_op_type == 1">
                         <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
                         <div class="vote-btn vote-click disable" v-else>修改信息</div>
-                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
+                        <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
                             <van-icon name="share-o" />
                             <div>分享</div>
                         </div>
@@ -109,7 +108,7 @@
                         <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote && voteInfo.vote_vote_status == 1">立即投票</div>
                         <div class="vote-btn vote-click disable" v-else-if="voteUserInfo.has_voted">已投票</div>
                         <div class="vote-btn vote-click disable" v-else>暂不可投</div>
-                        <div class="vote-btn btn-default" @click.stop="posterGetClick" v-if="voteUserInfo.status == 1">
+                        <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
                             <van-icon name="share-o" />
                             <div>分享</div>
                         </div>
@@ -183,6 +182,7 @@ const voteInfo = ref({
     vote_remain: 0,
     show_quota: false,
     vote_vote_status: 0,
+    poster_enabled: false,
 })
 
 const voteUserInfo = ref({
@@ -200,6 +200,7 @@ const isInitShare = ref(false)
 const showPoster = ref(false)
 const posterUrl = ref('')
 const posterLoading = ref(false)
+const voteLoading = ref(false)
 
 
 setToastDefaultOptions({ duration: 3000 });
@@ -216,8 +217,11 @@ function voteRegClick() {
 }
 
 function voteClick() {
-    if (voteUserInfo.value.can_vote) {
-        proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
+    if (voteLoading.value || !voteUserInfo.value.can_vote) {
+        return
+    }
+    voteLoading.value = true
+    proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
             voteUserInfo.value.display_vote_num = (voteUserInfo.value.display_vote_num || 0) + 1
             voteUserInfo.value.vote_used = (voteUserInfo.value.vote_used || 0) + 1
@@ -229,14 +233,25 @@ function voteClick() {
                 voteUserInfo.value.can_vote = false
                 voteUserInfo.value.vote_op_type = 3
             }
-            showToast('投票成功');
+            showToast(response.data.msg || '投票成功');
         } else {
             showToast(response.data.msg ? response.data.msg : '请求失败');
         }
     })
         .catch(error => {
             showToast('投票失败');
+        })
+        .finally(() => {
+            voteLoading.value = false
         });
+}
+
+function shareBtnClick() {
+    if (voteInfo.value.poster_enabled) {
+        posterGetClick()
+        initShareConfig(false)
+    } else {
+        shareClick()
     }
 }
 
@@ -316,40 +331,45 @@ onMounted(() => {
 
 })
 
-function shareClick() {
+async function initShareConfig(showGuideOnReady) {
+    const isWeixin = /micromessenger/i.test(navigator.userAgent);
+    if (!isWeixin || isInitShare.value) {
+        return false
+    }
     try {
-        const isWeixin = /micromessenger/i.test(navigator.userAgent);
-        // 非微信：直接走兜底
-        if (!isWeixin || isInitShare.value) {
-          showGuide.value = true;
-          return;
-        }
-        initWechatShare(proxy, window.location.href.split('#')[0]);
+        await initWechatShare(proxy, window.location.href.split('#')[0]);
 
         let href = window.location.href
         if (href.indexOf('user_token=') > -1) {
           href = href.replace(/user_token=[^&]*/g, '')
         }
-        
-//   console.log( })
 
+        const guideCallback = showGuideOnReady ? () => { showGuide.value = true } : undefined
         setShareConfig({
-          title: voteUserInfo.value.name,
-          desc: voteUserInfo.value.info,
+          title: voteUserInfo.value.vote_name || voteUserInfo.value.nickname || '',
+          desc: voteUserInfo.value.info || '',
           link:  href,
-          imgUrl: voteUserInfo.value.imgList[0],
-          success: () => {
-            showGuide.value = true;
-          },
-          fail: (err) => {
-            showGuide.value = true;
-          }
+          imgUrl: (voteUserInfo.value.imgList || [])[0] || '',
+          success: guideCallback,
+          fail: guideCallback
         });
         isInitShare.value = true;
-      } catch (error) {
+        return true
+    } catch (error) {
+        return false
+    }
+}
+
+async function shareClick() {
+    const isWeixin = /micromessenger/i.test(navigator.userAgent);
+    if (!isWeixin) {
         showGuide.value = true;
-        isInitShare.value = true;
-      }
+        return
+    }
+    const ok = await initShareConfig(true)
+    if (!ok) {
+        showGuide.value = true;
+    }
 }
 
 

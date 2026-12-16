@@ -191,7 +191,7 @@
 
         <!-- <div class="submit-btn disabled" disabled>已报名成功</div> -->
 
-        <div class="submit-btn" @click="submitInfo"> 保存</div>
+        <div class="submit-btn" :class="{ disabled: submitting }" @click="submitInfo"> 保存</div>
 
          <van-popup v-model:show="showNoStartPop" class="red-packet-pop" :close-on-click-overlay="false">
             <img :src="noStartImg" />
@@ -224,6 +224,7 @@ const aType = ref(1)
 
 const isAdmin = ref(false)
 const wantAdmin = ref(false)
+const submitting = ref(false)
 const caseId = ref("")
 const mockForm = ref({
     mock_avatar: '',
@@ -518,6 +519,10 @@ function submitInfo() {
     //     regInfo.value.store_adcode = parseInt(regInfo.value.store_adcode)
     // }
 
+    if (submitting.value) {
+        return
+    }
+    submitting.value = true
 
     let ctid = getQrSession({
     bindType: 'vote', 
@@ -559,14 +564,17 @@ function submitInfo() {
                         }
                     })
                 }
+                submitting.value = false
             }, 1000)
 
         } else {
             showToast(response.data.msg ? response.data.msg : '保存失败');
+            submitting.value = false
             // self.prevent = false;
         }
     }).catch(error => {
         showToast("保存失败！");
+        submitting.value = false
         // this.showLoading = false;
         // self.prevent = false;
     });
