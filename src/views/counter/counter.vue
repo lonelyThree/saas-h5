@@ -480,7 +480,7 @@ function getExceptionText(row) {
       return types.join('、');
 }
 
-function shareClick() {
+async function shareClick() {
     try {
         const isWeixin = /micromessenger/i.test(navigator.userAgent);
         // 非微信：直接走兜底
@@ -488,14 +488,12 @@ function shareClick() {
           showGuide.value = true;
           return;
         }
-        initWechatShare(proxy, window.location.href.split('#')[0]);
+        await initWechatShare(proxy, window.location.href.split('#')[0]);
 
         let href = window.location.href
         if (href.indexOf('user_token=') > -1) {
           href = href.replace(/user_token=[^&]*/g, '')
         }
-        
-//   console.log( })
 
         setShareConfig({
           title: info.value.title,
@@ -512,7 +510,6 @@ function shareClick() {
         isInitShare.value = true;
       } catch (error) {
         showGuide.value = true;
-        isInitShare.value = true;
       }
 }
 

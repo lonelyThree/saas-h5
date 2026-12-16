@@ -46,6 +46,24 @@
             </van-cell-group>
         </div> -->
 
+        <div v-if="isAdmin" class="admin-mock-form">
+            <van-cell-group>
+                <van-cell title="模拟案例设置" label="仅管理员可见，提交后将创建模拟案例">
+                    <template #right-icon>
+                        <span class="field-tip required">管理员模式</span>
+                    </template>
+                </van-cell>
+                <van-field v-model="mockForm.mock_nickname" label="昵称" placeholder="请输入模拟用户昵称" />
+                <van-field v-model="mockForm.mock_chain_name" label="机构名称" placeholder="请输入模拟机构名称" />
+                <van-cell title="头像">
+                    <template #right-icon>
+                        <van-uploader v-model="mockAvatarFiles" :max-size="20 * 1024 * 1024" :after-read="afterReadMockAvatar"
+                            :max-count="1" preview-size="2rem" @oversize="onImgOversize" @delete="onMockAvatarDelete" />
+                    </template>
+                </van-cell>
+            </van-cell-group>
+        </div>
+
         <div v-for="item in regList" :key="item.id">
 
             <!-- 案例名称 -->
@@ -173,7 +191,7 @@
 
         <!-- <div class="submit-btn disabled" disabled>已报名成功</div> -->
 
-        <div class="submit-btn" @click="submitInfo"> 保存</div>
+        <div class="submit-btn" :class="{ disabled: submitting }" @click="submitInfo"> 保存</div>
 
          <van-popup v-model:show="showNoStartPop" class="red-packet-pop" :close-on-click-overlay="false">
             <img :src="noStartImg" />
@@ -203,6 +221,17 @@ const { proxy } = getCurrentInstance()
 
 const aid = ref("")
 const aType = ref(1)
+
+const isAdmin = ref(false)
+const wantAdmin = ref(false)
+const submitting = ref(false)
+const caseId = ref("")
+const mockForm = ref({
+    mock_avatar: '',
+    mock_nickname: '',
+    mock_chain_name: '',
+})
+const mockAvatarFiles = ref([])
 
 
 
@@ -245,6 +274,32 @@ const onVideoOversize = () => {
 
 const selectCover = () => {
     showToast('选择视频封面')
+}
+
+const onMockAvatarDelete = () => {
+    mockForm.value.mock_avatar = ''
+}
+
+const afterReadMockAvatar = async (file) => {
+    file.status = 'uploading'
+    file.message = '上传中 0%'
+    try {
+        const url = await uploadToOSS(file.file, {
+            dir: 'vote-img',
+            dirs: ['vote-img', 'vote-video'],
+            domain: proxy.$config.domain,
+            onProgress: (p) => {
+                file.message = `上传中 ${p}%`
+            }
+        })
+        file.status = 'done'
+        file.message = '上传成功'
+        mockForm.value.mock_avatar = url
+    } catch (error) {
+        file.status = 'failed'
+        file.message = '上传失败'
+        showToast('头像上传失败')
+    }
 }
 
 
@@ -300,6 +355,16 @@ const afterReadVideo = async (file) => {
 
 // 绑定手机号确定按钮
 function submitInfo() {
+    if (isAdmin.value) {
+        if (!mockForm.value.mock_nickname) {
+            showToast('请输入模拟用户昵称')
+            return false
+        }
+        if (!mockForm.value.mock_avatar) {
+            showToast('请上传模拟用户头像')
+            return false
+        }
+    }
     // if (regVoteInfo.value.name_type == 1 && !voteInfo.value.name) {
     //     showToast('请填写案例名称')
     //     return
@@ -454,6 +519,10 @@ function submitInfo() {
     //     regInfo.value.store_adcode = parseInt(regInfo.value.store_adcode)
     // }
 
+    if (submitting.value) {
+        return
+    }
+    submitting.value = true
 
     let ctid = getQrSession({
     bindType: 'vote', 
@@ -469,10 +538,19 @@ function submitInfo() {
         // vote_info: voteInfo.value,
         answers: submitValue,
         ctid: ctid,
+        admin: isAdmin.value ? 1 : 0,
+        mock_avatar: isAdmin.value ? mockForm.value.mock_avatar : '',
+        mock_nickname: isAdmin.value ? mockForm.value.mock_nickname : '',
+        mock_chain_name: isAdmin.value ? mockForm.value.mock_chain_name : '',
+        case_id: caseId.value || '',
     }, { toJSON: true }).then(response => {
         // this.showLoading = false;
         if (response.data.code === 200) {
             const d = response.data.data
+            // 保存后端返回的案例 id，供后续问卷步骤或再次编辑复用
+            if (d.case_id) {
+                caseId.value = d.case_id
+            }
             showToast('保存成功！')
 
             setTimeout(() => {
@@ -486,14 +564,17 @@ function submitInfo() {
                         }
                     })
                 }
+                submitting.value = false
             }, 1000)
 
         } else {
             showToast(response.data.msg ? response.data.msg : '保存失败');
+            submitting.value = false
             // self.prevent = false;
         }
     }).catch(error => {
         showToast("保存失败！");
+        submitting.value = false
         // this.showLoading = false;
         // self.prevent = false;
     });
@@ -502,9 +583,17 @@ function submitInfo() {
 
 
 function getRegInfo() {
-    proxy.$axios.get(proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value).then(response => {
+    let url = proxy.$config.domain + 'Vote/RegInfo?type=' + aType.value + '&id=' + aid.value
+    if (wantAdmin.value) {
+        url += '&admin=1'
+    }
+    if (caseId.value) {
+        url += '&case_id=' + caseId.value
+    }
+    proxy.$axios.get(url).then(response => {
         if (response.data.code === 200) {
-            if (response.data.data.vote_user_id) {
+            isAdmin.value = wantAdmin.value && !!response.data.data.is_admin
+            if (response.data.data.vote_user_id && !isAdmin.value) {
                 router.replace({ name: 'VoteDetail', query: { vote_id: aid.value, id : response.data.data.vote_user_id } })
             }
             const d = response.data.data.vote_info
@@ -569,7 +658,12 @@ function getRegInfo() {
 
 
             regVoteInfo.value = response.data.data.vote_info
-            regList.value = response.data.data.list
+            regList.value = response.data.data.list || []
+
+            // 修改已有模拟案例时，拉取原案例数据预填表单
+            if (caseId.value && isAdmin.value) {
+                prefillCase()
+            }
         } else {
             router.replace({ path: '/404', query: { msg:response.data.msg ? response.data.msg : '请求失败'} })
         }
@@ -577,6 +671,45 @@ function getRegInfo() {
         .catch(error => {
             router.replace({ path: '/404', query: { msg:'网络连接错误，请刷新重试' } })
         });
+}
+
+function prefillCase() {
+    proxy.$axios.get(proxy.$config.domain + 'Vote/Detail?vote_id=' + aid.value + '&id=' + caseId.value).then(response => {
+        if (response.data.code !== 200) {
+            showToast(response.data.msg ? response.data.msg : '案例信息加载失败')
+            return
+        }
+        const d = response.data.data
+        const u = d.vote_user_info
+        if (u) {
+            if (u.nickname) mockForm.value.mock_nickname = u.nickname
+            if (u.avatar) {
+                mockForm.value.mock_avatar = u.avatar
+                mockAvatarFiles.value = [{ url: u.avatar, status: 'done', message: '上传成功' }]
+            }
+            if (u.chainName) mockForm.value.mock_chain_name = u.chainName
+        }
+        // 回填系统字段（案例名称/简介/图片）
+        for (const item of regList.value) {
+            if (item.id === -1 && u) item.answer = u.vote_name || ''
+            if (item.id === -2 && u) item.answer = u.info || ''
+            if (item.id === -3 && u) {
+                const imgs = (u.imgs || '').split(',').filter(x => x)
+                item.answer = imgs.map(url => ({ url: url }))
+            }
+        }
+        // 按题目 id 回填已有答案
+        if (d.list && d.list.length) {
+            for (const item of regList.value) {
+                const saved = d.list.find(x => x.id === item.id)
+                if (saved && saved.answer !== undefined && saved.answer !== null) {
+                    item.answer = saved.answer
+                }
+            }
+        }
+    }).catch(() => {
+        showToast('案例信息加载失败')
+    })
 }
 
 
@@ -589,6 +722,18 @@ onMounted(() => {
     let ctype = route.query.type
     if (ctype && ctype == '2') {
         aType.value = 2
+    }
+
+    let admin = route.query.admin
+    if (admin && admin == '1') {
+        wantAdmin.value = true
+    }
+
+    let cid = route.query.case_id
+    if (cid && typeof cid === 'string') {
+        caseId.value = cid
+        // 保持 type=1 加载完整的系统字段与原答案，仅靠 case_id 让后端复用原案例
+        wantAdmin.value = true
     }
     // console.log('ctype', ctype, aType.value);
 
@@ -610,6 +755,11 @@ onBeforeUnmount(() => {
 })
 </script>
 <style lang="scss" scoped>
+.admin-mock-form {
+    background: #fff;
+    margin-bottom: 0.3rem;
+    border-radius: 0.16rem;
+}
 .main-content {
     padding-bottom: 1.45rem;
 

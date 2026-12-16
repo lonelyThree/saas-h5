@@ -2,7 +2,7 @@
     <div class="main-content vote"
         :style="{ '--theme-color': themeColor, '--font-color': fontColor, '--theme-color-rgba': themeColor + '4d' }">
         <van-swipe :autoplay="3000" lazy-render class="top-swipe">
-            <van-swipe-item v-for="url in info.imgs" :key="url" @click="gotoUrlPath(item.link)">
+            <van-swipe-item v-for="url in info.imgs" :key="url">
                 <div>
                     <img :src="url" />
                 </div>
@@ -79,13 +79,14 @@
                         <van-text-ellipsis rows="1" class="vote-name" :content="item.vote_name" />
                         <van-text-ellipsis rows="3" class="vote-info" :content="item.info" />
                         <div flex="dir:left main:justify cross:center">
-                            <div class="vote-num"  v-if="info.vote_type == 1">{{ item.vote_num }}票</div>
+                            <div class="vote-num"  v-if="info.vote_type == 1">{{ item.display_vote_num }}票</div>
 
-                            <div class="vote-num"  v-else-if="item.vote_num">  {{ item.vote_num }}分</div>
+                            <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
-                            <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
-                            <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.vote_op_type == 2">立即投票</div>
+                            <div class="vote-award-badge" v-if="item.award_name">{{ item.award_name }}</div>
+                            <div class="vote-btn vote-click disable" v-if="item.has_voted && !item.can_vote">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
                     </div>
@@ -118,12 +119,13 @@
                         <van-text-ellipsis rows="1" class="vote-name" :content="item.vote_name" />
                         <van-text-ellipsis rows="3" class="vote-info" :content="item.info" />
                         <div flex="dir:left main:justify cross:center">
-                           <div class="vote-num"  v-if="info.vote_type == 1">{{ item.vote_num }}票</div>
-                            <div class="vote-num"  v-else-if="item.vote_num">  {{ item.vote_num }}分</div>
+                           <div class="vote-num"  v-if="info.vote_type == 1">{{ item.display_vote_num }}票</div>
+                            <div class="vote-num"  v-else-if="item.display_vote_num">  {{ item.display_vote_num }}分</div>
                             <div class="vote-num"  v-else>--</div>
-                            <div class="vote-btn vote-click disable" disable  v-if="item.award_name">{{ item.award_name }}</div>
-                            <div class="vote-btn vote-click disable" disable  v-else-if="item.vote_op_type == 3">已投票</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.vote_op_type == 2">立即投票</div>
+                            <div class="vote-award-badge" v-if="item.award_name">{{ item.award_name }}</div>
+                            <div class="vote-btn vote-click disable" v-if="item.has_voted && !item.can_vote">已投票</div>
+                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
 
                         </div>
                     </div>
@@ -226,6 +228,9 @@ const isInitShare = ref(false)
 
 function selectTab(index) {
     tabSelIndex.value = index
+    if (index == 1 && list.value.length == 0 && finished.value == false) {
+        getList(1)
+    }
     if (index == 2 && listNum.value.length == 0 && finishedNum.value == false) {
         getList(2)
     }
@@ -238,6 +243,11 @@ const page = ref(1)
 const loadingNum = ref(false)
 const finishedNum = ref(false)
 const errorNum = ref(false)
+const listFetching = ref(false)
+const listNumFetching = ref(false)
+const listToken = ref(0)
+const listNumToken = ref(0)
+const voteLoading = ref(false)
 const pageNum = ref(1)
 const selKeyword = ref("")
 
@@ -249,21 +259,44 @@ const listNum = ref([])
 setToastDefaultOptions({ duration: 2000 });
 
 function voteVoteClick(item) {
-    if (item.vote_op_type == 2 || 1) {
-        proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
+    if (voteLoading.value || !item.can_vote) {
+        return
+    }
+    voteLoading.value = true
+    proxy.$axios.post(proxy.$config.domain + 'Vote/VoteLike?vote_id=' + aid.value + '&id=' + item.id).then(response => {
         if (response.data.code === 200) {
-            item.vote_op_type = 3
-            item.vote_num = item.vote_num + 1
-            showToast('投票成功');
+            item.display_vote_num = (item.display_vote_num || 0) + 1
+            item.has_voted = true
+            if (item.vote_remain > 1) {
+                item.vote_remain = item.vote_remain - 1
+            } else {
+                item.vote_remain = 0
+                item.can_vote = false
+                item.vote_op_type = 3
+            }
+            // 单选模式下投过任意案例后，两个列表中的其他案例都不可再投
+            if ((info.value.vote_select_type || 1) == 1) {
+                for (const arr of [list.value, listNum.value]) {
+                    for (const other of arr) {
+                        if (other !== item) {
+                            other.can_vote = false
+                            other.vote_remain = 0
+                            other.vote_op_type = 3
+                        }
+                    }
+                }
+            }
+            showToast(response.data.msg || '投票成功');
         } else {
             showToast(response.data.msg ? response.data.msg : '请求失败');
         }
     })
         .catch(error => {
             showToast('投票失败');
+        })
+        .finally(() => {
+            voteLoading.value = false
         });
-    }
-
 }
 
 function goMineClick() {
@@ -288,88 +321,106 @@ function onLoadNum() {
 }
 
 function onSearch() {
-    if (selKeyword.value == '') {
-        return
+    let targetTab = tabSelIndex.value
+    if (targetTab == 3) {
+        if (info.value.number_type == 1) {
+            targetTab = 1
+        } else if (info.value.rank_type == 1) {
+            targetTab = 2
+        } else {
+            return
+        }
     }
-    if (tabSelIndex.value == 1) {
-        page.value = 1
-    } else if (tabSelIndex.value == 2) {
-        pageNum.value = 1
-    }
-    getList(tabSelIndex.value)
+
+    listToken.value++
+    listNumToken.value++
+    listFetching.value = false
+    listNumFetching.value = false
+    loading.value = false
+    loadingNum.value = false
+    finished.value = false
+    finishedNum.value = false
+    error.value = false
+    errorNum.value = false
+    list.value = []
+    listNum.value = []
+    page.value = 1
+    pageNum.value = 1
+    tabSelIndex.value = targetTab
+    getList(targetTab)
 }
 
 function getList(sort) {
-    // console.log('getList', sort, tabSelIndex.value, page.value, pageNum.value, selKeyword.value, loading.value, loadingNum.value)
-    // if (sort == 1 && loading.value) {
-    //     return
-    // } else if (sort == 2 && loadingNum.value) {
-    //     return
-    // }
-    // 立即标记加载中，防止窗口期并发请求
-    // if (sort === 1) loading.value = true;
-    // else loadingNum.value = true;
-    proxy.$axios.get(proxy.$config.domain + 'Vote/UserList?voteId=' + aid.value + '&page=' + (sort == 1 ? page.value : pageNum.value) + '&limit=10&sort=' + sort + '&keyword=' + selKeyword.value).then(response => {
-        if (response.data.code === 200) {
+    if (sort == 1 ? listFetching.value : listNumFetching.value) {
+        return
+    }
+    if (sort == 1) {
+        listFetching.value = true
+    } else {
+        listNumFetching.value = true
+    }
 
-            const d = response.data.data
+    const token = sort == 1 ? ++listToken.value : ++listNumToken.value
+    const reqPage = sort == 1 ? page.value : pageNum.value
+
+    proxy.$axios.get(proxy.$config.domain + 'Vote/UserList?voteId=' + aid.value + '&page=' + reqPage + '&limit=10&sort=' + sort + '&keyword=' + selKeyword.value).then(response => {
+        if (token !== (sort == 1 ? listToken.value : listNumToken.value)) {
+            return
+        }
+        if (response.data.code === 200) {
+            const arr = Array.isArray(response.data.data) ? response.data.data : []
             if (sort == 1) {
-                if (page.value == 1) {
-                list.value = d  // 直接赋值，不清空再追加
-            } else if (d && d.length > 0){
-                let dlist =  list.value
-                dlist = dlist.concat(d)
-                list.value = dlist
-            }
-                page.value = page.value + 1
-                if (!d || d.length < 10) {
+                if (reqPage == 1) {
+                    list.value = arr
+                } else {
+                    let dlist = Array.isArray(list.value) ? list.value : []
+                    list.value = dlist.concat(arr)
+                }
+                page.value = reqPage + 1
+                if (arr.length < 10) {
                     finished.value = true
                 }
-                loading.value = false
-               
             } else {
-                if (pageNum.value == 1) {
+                if (reqPage == 1) {
                     listNum.value = []
                 }
-                pageNum.value = pageNum.value + 1
-                if (d && d.length > 0) {
-                    let dlist =  listNum.value
-                dlist = dlist.concat(d)
-                listNum.value = dlist
+                pageNum.value = reqPage + 1
+                if (arr.length > 0) {
+                    let dlist = Array.isArray(listNum.value) ? listNum.value : []
+                    listNum.value = dlist.concat(arr)
                 }
-                if (!d || d.length < 10) {
+                if (arr.length < 10) {
                     finishedNum.value = true
                 }
-                loadingNum.value = false
             }
         } else {
             if (sort == 1) {
-                loading.value = false
                 error.value = true
             } else {
-                loadingNum.value = false
                 errorNum.value = true
             }
-            // router.replace({path: '/404', query: { msg:response.data.msg ?response.data.msg:'网络连接错误，请刷新重试' }} )
         }
-        //  console.log('getList--finish', sort, tabSelIndex.value, page.value, pageNum.value, selKeyword.value, loading.value, loadingNum.value)
-   
-
+    }).catch(e => {
+        if (token !== (sort == 1 ? listToken.value : listNumToken.value)) {
+            return
+        }
+        if (sort == 1) {
+            error.value = true
+        } else {
+            errorNum.value = true
+        }
+    }).finally(() => {
+        if (token !== (sort == 1 ? listToken.value : listNumToken.value)) {
+            return
+        }
+        if (sort == 1) {
+            listFetching.value = false
+            loading.value = false
+        } else {
+            listNumFetching.value = false
+            loadingNum.value = false
+        }
     })
-        .catch(e => {
-            if (sort == 1) {
-                loading.value = false
-                error.value = true
-            } else {
-                loadingNum.value = false
-                errorNum.value = true
-            }
-            //  console.log('getList--err', e, sort, tabSelIndex.value, page.value, pageNum.value, selKeyword.value, loading.value, loadingNum.value)
-   
-            // router.replace({ path: '/404', query: { msg:'网络连接错误，请刷新重试' } })
-
-        });
-
 }
 
 function voteClick() {
@@ -382,7 +433,7 @@ function voteClick() {
 }
 
 
-function shareClick() {
+async function shareClick() {
     try {
         const isWeixin = /micromessenger/i.test(navigator.userAgent);
         // 非微信：直接走兜底
@@ -390,20 +441,18 @@ function shareClick() {
           showGuide.value = true;
           return;
         }
-        initWechatShare(proxy, window.location.href.split('#')[0]);
+        await initWechatShare(proxy, window.location.href.split('#')[0]);
 
         let href = window.location.href
         if (href.indexOf('user_token=') > -1) {
           href = href.replace(/user_token=[^&]*/g, '')
         }
-        
-//   console.log( })
 
         setShareConfig({
           title: info.value.title,
           desc: info.value.desc,
           link:  href,
-          imgUrl: info.value.imgs[0],
+          imgUrl: (info.value.imgs || [])[0] || '',
           success: () => {
             showGuide.value = true;
           },
@@ -414,7 +463,6 @@ function shareClick() {
         isInitShare.value = true;
       } catch (error) {
         showGuide.value = true;
-        isInitShare.value = true;
       }
 }
 
@@ -663,6 +711,19 @@ onBeforeUnmount(() => {
         font-size: 0.37rem;
         color: var(--font-color);
         line-height: 0.65rem;
+    }
+
+    .vote-award-badge {
+        max-width: 3.7rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border-radius: 0.2rem;
+        padding: 0 0.2rem;
+        background: var(--theme-color-rgba);
+        color: var(--theme-color);
+        font-size: 0.34rem;
+        line-height: 0.8rem;
     }
 
     .vote-btn {
