@@ -1,5 +1,9 @@
 <template>
     <div class="main-content vote-detail" :style="{ '--theme-color': themeColor, '--font-color': fontColor, '--theme-color-rgba': themeColor + '4d' }">
+        <div class="detail-error" v-if="detailError">
+            <div class="detail-error-text">{{ detailError }}</div>
+            <div class="vote-btn vote-click" @click="getDetailInfo">重新加载</div>
+        </div>
         <div class="user-div" flex="dir:left main:left  cross:center">
                             <img class="vote-avatar" :src="voteUserInfo.avatar" />
                             <div flex="dir:top main:center cross:top">
@@ -36,9 +40,6 @@
                     <div class="num"> {{ voteUserInfo.rank_pre || '--' }}</div>
                     <div>距前名</div>
                 </div>
-            </div>
-            <div class="vote-quota" v-if="voteInfo.vote_type == 1 && voteUserInfo.vote_op_type != 1 && voteInfo.show_quota">
-                该案例已投 {{ voteUserInfo.vote_used || 0 }} 票 · 还可投 {{ voteUserInfo.vote_remain || 0 }} 票
             </div>
             <div class="vote-user-desc"   v-html="voteUserInfo.info"></div>
 
@@ -95,24 +96,24 @@
                     <div>首页</div>
                 </div>
 
-                <template v-if="voteInfo.vote_type == 1">
-                    <template v-if="voteUserInfo.vote_op_type == 1">
-                        <div class="vote-btn vote-click" @click.stop="voteRegClick" v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
-                        <div class="vote-btn vote-click disable" v-else>修改信息</div>
-                        <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
-                            <van-icon name="share-o" />
-                            <div>分享</div>
-                        </div>
+                <template v-if="voteUserInfo.vote_op_type == 1">
+                    <div class="vote-btn vote-click" @click.stop="voteRegClick"
+                        v-if="voteUserInfo.status == 2 || voteUserInfo.status == 3">修改信息</div>
+                    <div class="vote-btn vote-click disable" v-else>修改信息</div>
+                    <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
+                        <van-icon name="share-o" />
+                        <div>分享</div>
+                    </div>
+                </template>
+                <template v-else>
+                    <template v-if="voteInfo.vote_type == 1">
+                        <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote || !voteUserInfo.has_voted">立即投票</div>
+                        <div class="vote-btn vote-click disable" v-else>已投票</div>
                     </template>
-                    <template v-else>
-                        <div class="vote-btn vote-click" @click.stop="voteClick" v-if="voteUserInfo.can_vote && voteInfo.vote_vote_status == 1">立即投票</div>
-                        <div class="vote-btn vote-click disable" v-else-if="voteUserInfo.has_voted">已投票</div>
-                        <div class="vote-btn vote-click disable" v-else>暂不可投</div>
-                        <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
-                            <van-icon name="share-o" />
-                            <div>分享</div>
-                        </div>
-                    </template>
+                    <div class="vote-btn btn-default" @click.stop="shareBtnClick" v-if="voteUserInfo.status == 1">
+                        <van-icon name="share-o" />
+                        <div>分享</div>
+                    </div>
                 </template>
             </div>
 
@@ -196,6 +197,7 @@ const voteUserInfo = ref({
 
 const showGuide = ref(false)
 const isInitShare = ref(false)
+const detailError = ref('')
 
 const showPoster = ref(false)
 const posterUrl = ref('')
@@ -217,7 +219,7 @@ function voteRegClick() {
 }
 
 function voteClick() {
-    if (voteLoading.value || !voteUserInfo.value.can_vote) {
+    if (voteLoading.value) {
         return
     }
     voteLoading.value = true
@@ -289,6 +291,7 @@ function getDetailInfo() {
     showPoster.value = false
     proxy.$axios.get(proxy.$config.domain + 'Vote/Detail?vote_id=' + voteId.value + '&id=' + aid.value).then(response => {
         if (response.data.code === 200) {
+            detailError.value = ''
 
             voteInfo.value = response.data.data.vote_info
             infoList.value = response.data.data.list
@@ -306,10 +309,13 @@ function getDetailInfo() {
                 fontColor.value = voteInfo.value.font_color
             }
         } else {
-            showToast(response.data.msg ? response.data.msg : '请求失败');
+            detailError.value = response.data.msg ? response.data.msg : '案例加载失败'
+            showToast(detailError.value);
         }
     })
         .catch(error => {
+            detailError.value = '网络连接错误，请稍后重试'
+            showToast(detailError.value)
         });
 }
 
@@ -378,6 +384,24 @@ onBeforeUnmount(() => {
 })
 </script>
 <style lang="scss" scoped>
+.detail-error {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 100;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.detail-error-text {
+    color: #999;
+    font-size: 0.42rem;
+    margin-bottom: 0.4rem;
+}
 .poster-popup {
     background: #fff;
     border-radius: 0.2rem;
@@ -489,12 +513,6 @@ onBeforeUnmount(() => {
             }
 
 
-        }
-        .vote-quota {
-            margin: -0.15rem 0 0.5rem;
-            font-size: 0.34rem;
-            color: #999;
-            text-align: center;
         }
         .vote-user-desc {
             margin-bottom: 0.5rem;

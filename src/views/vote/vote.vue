@@ -85,8 +85,7 @@
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-award-badge" v-if="item.award_name">{{ item.award_name }}</div>
                             <div class="vote-btn vote-click disable" v-if="item.has_voted && !item.can_vote">已投票</div>
-                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && item.vote_op_type != 1">立即投票</div>
 
                         </div>
                     </div>
@@ -124,8 +123,7 @@
                             <div class="vote-num"  v-else>--</div>
                             <div class="vote-award-badge" v-if="item.award_name">{{ item.award_name }}</div>
                             <div class="vote-btn vote-click disable" v-if="item.has_voted && !item.can_vote">已投票</div>
-                            <div class="vote-btn vote-click disable" v-else-if="item.vote_op_type == 3 && !item.can_vote">暂不可投</div>
-                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && info.vote_vote_status == 1 && item.can_vote">立即投票</div>
+                            <div class="vote-btn vote-click" @click.stop="voteVoteClick(item)" v-else-if="info.vote_type == 1 && item.vote_op_type != 1">立即投票</div>
 
                         </div>
                     </div>
@@ -259,7 +257,7 @@ const listNum = ref([])
 setToastDefaultOptions({ duration: 2000 });
 
 function voteVoteClick(item) {
-    if (voteLoading.value || !item.can_vote) {
+    if (voteLoading.value) {
         return
     }
     voteLoading.value = true
